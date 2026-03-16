@@ -1,0 +1,791 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Claude 1.0 vs 2.0 — The Intelligence Leap</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;0,700;1,300;1,400&family=JetBrains+Mono:wght@300;400;500;700&family=Bebas+Neue&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --bg:        #050810;
+      --surface:   #0b1120;
+      --border:    #1a2540;
+      --cyan:      #00e5ff;
+      --cyan-dim:  rgba(0, 229, 255, 0.12);
+      --amber:     #ffb300;
+      --amber-dim: rgba(255, 179, 0, 0.12);
+      --white:     #e8edf8;
+      --muted:     #5a6a8a;
+      --v1-col:    #ffb300;
+      --v2-col:    #00e5ff;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--bg);
+      color: var(--white);
+      font-family: 'JetBrains Mono', monospace;
+      overflow-x: hidden;
+      cursor: none;
+    }
+
+    /* ── Custom cursor ── */
+    .cursor {
+      position: fixed;
+      width: 12px; height: 12px;
+      background: var(--cyan);
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 9999;
+      transform: translate(-50%, -50%);
+      transition: transform 0.1s, width 0.2s, height 0.2s, background 0.2s;
+      mix-blend-mode: difference;
+    }
+    .cursor-ring {
+      position: fixed;
+      width: 36px; height: 36px;
+      border: 1px solid rgba(0, 229, 255, 0.5);
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 9998;
+      transform: translate(-50%, -50%);
+      transition: transform 0.18s ease, width 0.25s, height 0.25s;
+    }
+
+    /* ── Noise overlay ── */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+      pointer-events: none;
+      z-index: 9997;
+      opacity: 0.6;
+    }
+
+    /* ── Grid lines background ── */
+    body::after {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(0,229,255,0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0,229,255,0.03) 1px, transparent 1px);
+      background-size: 60px 60px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* ── HERO ── */
+    .hero {
+      position: relative;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 80px 24px 60px;
+      z-index: 1;
+      overflow: hidden;
+    }
+
+    .hero-glow {
+      position: absolute;
+      width: 700px; height: 700px;
+      border-radius: 50%;
+      pointer-events: none;
+      filter: blur(120px);
+      opacity: 0.18;
+      animation: pulse 8s ease-in-out infinite;
+    }
+    .hero-glow.left  { background: var(--amber); top: 10%; left: -20%; }
+    .hero-glow.right { background: var(--cyan);  bottom: 10%; right: -20%; animation-delay: 4s; }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 0.18; transform: scale(1); }
+      50%       { opacity: 0.28; transform: scale(1.08); }
+    }
+
+    .eyebrow {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 0.35em;
+      text-transform: uppercase;
+      color: var(--cyan);
+      margin-bottom: 28px;
+      opacity: 0;
+      animation: fadeUp 0.8s 0.2s forwards;
+    }
+
+    .hero-title {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: clamp(64px, 12vw, 180px);
+      line-height: 0.88;
+      letter-spacing: -0.01em;
+      opacity: 0;
+      animation: fadeUp 0.9s 0.4s forwards;
+    }
+
+    .hero-title .v1 { color: var(--amber); }
+    .hero-title .vs {
+      display: block;
+      font-family: 'Cormorant Garamond', serif;
+      font-style: italic;
+      font-size: clamp(24px, 4vw, 56px);
+      font-weight: 300;
+      letter-spacing: 0.18em;
+      color: var(--muted);
+      margin: 16px 0;
+    }
+    .hero-title .v2 { color: var(--cyan); }
+
+    .hero-subtitle {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: clamp(16px, 2.5vw, 24px);
+      font-weight: 300;
+      font-style: italic;
+      color: rgba(232,237,248,0.55);
+      max-width: 560px;
+      margin: 36px auto 0;
+      line-height: 1.7;
+      opacity: 0;
+      animation: fadeUp 1s 0.7s forwards;
+    }
+
+    .scroll-hint {
+      position: absolute;
+      bottom: 36px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      font-size: 10px;
+      letter-spacing: 0.3em;
+      color: var(--muted);
+      opacity: 0;
+      animation: fadeUp 1s 1.4s forwards;
+    }
+    .scroll-hint::after {
+      content: '';
+      display: block;
+      width: 1px;
+      height: 48px;
+      background: linear-gradient(to bottom, var(--muted), transparent);
+      animation: scrollLine 2s ease-in-out infinite;
+    }
+    @keyframes scrollLine {
+      0%   { transform: scaleY(0); transform-origin: top; }
+      50%  { transform: scaleY(1); transform-origin: top; }
+      51%  { transform: scaleY(1); transform-origin: bottom; }
+      100% { transform: scaleY(0); transform-origin: bottom; }
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(28px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ── SECTION COMMON ── */
+    section {
+      position: relative;
+      z-index: 1;
+      padding: 120px 24px;
+    }
+
+    .section-label {
+      font-size: 10px;
+      letter-spacing: 0.4em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 60px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+    .section-label::after {
+      content: '';
+      flex: 1;
+      max-width: 200px;
+      height: 1px;
+      background: var(--border);
+    }
+
+    /* ── STAT BANNER ── */
+    .stat-banner {
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      padding: 60px 24px;
+      overflow: hidden;
+    }
+    .stat-row {
+      max-width: 1200px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 2px;
+    }
+    .stat-card {
+      padding: 40px 32px;
+      position: relative;
+      border-right: 1px solid var(--border);
+      opacity: 0;
+      transform: translateY(20px);
+      transition: opacity 0.6s, transform 0.6s;
+    }
+    .stat-card:last-child { border-right: none; }
+    .stat-card.visible { opacity: 1; transform: translateY(0); }
+    .stat-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 2px;
+      opacity: 0;
+      transition: opacity 0.4s;
+    }
+    .stat-card.v1-stat::before { background: var(--v1-col); }
+    .stat-card.v2-stat::before { background: var(--v2-col); }
+    .stat-card:hover::before { opacity: 1; }
+
+    .stat-label {
+      font-size: 10px;
+      letter-spacing: 0.35em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 16px;
+    }
+    .stat-number {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: clamp(42px, 5vw, 72px);
+      line-height: 1;
+      margin-bottom: 8px;
+    }
+    .stat-card.v1-stat .stat-number { color: var(--amber); }
+    .stat-card.v2-stat .stat-number { color: var(--cyan); }
+    .stat-desc {
+      font-size: 11px;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+
+    /* ── COMPARISON TABLE ── */
+    .compare-section {
+      max-width: 1100px;
+      margin: 0 auto;
+    }
+
+    .compare-header {
+      display: grid;
+      grid-template-columns: 2fr 1fr 1fr;
+      gap: 2px;
+      margin-bottom: 2px;
+    }
+    .col-head {
+      padding: 20px 28px;
+      font-size: 11px;
+      letter-spacing: 0.3em;
+      text-transform: uppercase;
+    }
+    .col-head.v1 {
+      color: var(--amber);
+      background: var(--amber-dim);
+      border: 1px solid rgba(255,179,0,0.2);
+    }
+    .col-head.v2 {
+      color: var(--cyan);
+      background: var(--cyan-dim);
+      border: 1px solid rgba(0,229,255,0.2);
+    }
+    .col-head.feature { color: var(--muted); }
+
+    .compare-row {
+      display: grid;
+      grid-template-columns: 2fr 1fr 1fr;
+      gap: 2px;
+      margin-bottom: 2px;
+      opacity: 0;
+      transform: translateX(-20px);
+      transition: opacity 0.5s, transform 0.5s;
+    }
+    .compare-row.visible { opacity: 1; transform: translateX(0); }
+
+    .cell {
+      padding: 22px 28px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-size: 13px;
+      line-height: 1.5;
+      transition: border-color 0.2s;
+    }
+    .cell:hover { border-color: var(--muted); }
+
+    .cell.feature-cell {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 18px;
+      font-weight: 400;
+      color: var(--white);
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    .cell.feature-cell .icon {
+      width: 32px; height: 32px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      flex-shrink: 0;
+    }
+
+    .cell.v1-cell {
+      color: rgba(255,179,0,0.85);
+      font-size: 12px;
+      border-color: rgba(255,179,0,0.1);
+    }
+    .cell.v2-cell {
+      color: rgba(0,229,255,0.85);
+      font-size: 12px;
+      border-color: rgba(0,229,255,0.1);
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 10px;
+      border-radius: 2px;
+      font-size: 10px;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      font-weight: 500;
+    }
+    .badge.improved {
+      background: rgba(0,229,255,0.1);
+      color: var(--cyan);
+      border: 1px solid rgba(0,229,255,0.25);
+    }
+    .badge.baseline {
+      background: rgba(255,179,0,0.1);
+      color: var(--amber);
+      border: 1px solid rgba(255,179,0,0.25);
+    }
+
+    /* ── TIMELINE ── */
+    .timeline-section { max-width: 900px; margin: 0 auto; }
+
+    .timeline {
+      position: relative;
+      padding-left: 60px;
+    }
+    .timeline::before {
+      content: '';
+      position: absolute;
+      left: 20px; top: 0; bottom: 0;
+      width: 1px;
+      background: linear-gradient(to bottom, var(--amber), var(--cyan));
+    }
+
+    .tl-item {
+      position: relative;
+      margin-bottom: 56px;
+      opacity: 0;
+      transform: translateX(20px);
+      transition: opacity 0.6s, transform 0.6s;
+    }
+    .tl-item.visible { opacity: 1; transform: translateX(0); }
+
+    .tl-dot {
+      position: absolute;
+      left: -48px;
+      top: 4px;
+      width: 16px; height: 16px;
+      border-radius: 50%;
+      border: 2px solid;
+      background: var(--bg);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .tl-dot.v1 { border-color: var(--amber); }
+    .tl-dot.v1::after { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--amber); }
+    .tl-dot.v2 { border-color: var(--cyan); }
+    .tl-dot.v2::after  { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--cyan); }
+
+    .tl-date {
+      font-size: 10px;
+      letter-spacing: 0.3em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+    .tl-title {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 28px;
+      font-weight: 600;
+      margin-bottom: 12px;
+    }
+    .tl-item.v1-item .tl-title { color: var(--amber); }
+    .tl-item.v2-item .tl-title { color: var(--cyan); }
+    .tl-body {
+      font-size: 13px;
+      color: rgba(232,237,248,0.6);
+      line-height: 1.8;
+      max-width: 600px;
+    }
+
+    /* ── VERDICT / CLOSING ── */
+    .verdict {
+      max-width: 900px;
+      margin: 0 auto;
+      text-align: center;
+      padding-bottom: 40px;
+    }
+
+    .verdict-title {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: clamp(48px, 8vw, 110px);
+      line-height: 1;
+      background: linear-gradient(135deg, var(--amber) 0%, var(--cyan) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin-bottom: 36px;
+    }
+
+    .verdict-body {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: clamp(18px, 2.5vw, 26px);
+      font-weight: 300;
+      font-style: italic;
+      color: rgba(232,237,248,0.65);
+      line-height: 1.8;
+      max-width: 680px;
+      margin: 0 auto 60px;
+    }
+
+    .verdict-bar {
+      display: flex;
+      align-items: center;
+      gap: 0;
+      height: 6px;
+      border-radius: 3px;
+      overflow: hidden;
+      max-width: 600px;
+      margin: 0 auto 16px;
+    }
+    .bar-v1 { background: var(--amber); height: 100%; flex: 1; }
+    .bar-v2 { background: var(--cyan); height: 100%; flex: 2.5; }
+
+    .verdict-legend {
+      display: flex;
+      justify-content: center;
+      gap: 40px;
+      font-size: 11px;
+      letter-spacing: 0.25em;
+      text-transform: uppercase;
+    }
+    .legend-dot {
+      display: inline-block;
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      margin-right: 8px;
+      vertical-align: middle;
+    }
+
+    /* ── FOOTER ── */
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 40px 24px;
+      text-align: center;
+      font-size: 11px;
+      letter-spacing: 0.2em;
+      color: var(--muted);
+      position: relative;
+      z-index: 1;
+    }
+    footer a { color: var(--cyan); text-decoration: none; }
+    footer a:hover { text-decoration: underline; }
+
+    /* ── RESPONSIVE ── */
+    @media (max-width: 768px) {
+      .stat-row { grid-template-columns: repeat(2, 1fr); }
+      .stat-card { border-right: none; border-bottom: 1px solid var(--border); }
+      .compare-header,
+      .compare-row { grid-template-columns: 1fr; }
+      .col-head.feature { display: none; }
+      .cell.feature-cell { font-size: 15px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Custom cursor -->
+  <div class="cursor" id="cursor"></div>
+  <div class="cursor-ring" id="cursorRing"></div>
+
+  <!-- ═══════════ HERO ═══════════ -->
+  <section class="hero">
+    <div class="hero-glow left"></div>
+    <div class="hero-glow right"></div>
+
+    <p class="eyebrow">Anthropic · Model Comparison · 2023</p>
+
+    <h1 class="hero-title">
+      <span class="v1">Claude 1</span>
+      <span class="vs">versus</span>
+      <span class="v2">Claude 2</span>
+    </h1>
+
+    <p class="hero-subtitle">
+      From the first conversation to a quantum leap in reasoning —
+      how Anthropic redefined what an AI model could be.
+    </p>
+
+    <div class="scroll-hint">Scroll</div>
+  </section>
+
+  <!-- ═══════════ STATS ═══════════ -->
+  <div class="stat-banner">
+    <div class="stat-row">
+      <div class="stat-card v1-stat">
+        <p class="stat-label">Claude 1.0 — Context Window</p>
+        <div class="stat-number" data-count="9" data-suffix="K">0K</div>
+        <p class="stat-desc">Tokens per conversation — enough for short documents and focused tasks.</p>
+      </div>
+      <div class="stat-card v2-stat">
+        <p class="stat-label">Claude 2.0 — Context Window</p>
+        <div class="stat-number" data-count="100" data-suffix="K">0K</div>
+        <p class="stat-desc">Tokens — an entire novel, codebase, or lengthy legal brief in one session.</p>
+      </div>
+      <div class="stat-card v2-stat">
+        <p class="stat-label">Context Increase</p>
+        <div class="stat-number" data-count="11" data-suffix="×">0×</div>
+        <p class="stat-desc">Claude 2 processes over eleven times more text per conversation.</p>
+      </div>
+      <div class="stat-card v2-stat">
+        <p class="stat-label">Coding Benchmark (HumanEval)</p>
+        <div class="stat-number" data-count="71" data-suffix="%">0%</div>
+        <p class="stat-desc">Claude 2 passes 71% of HumanEval coding problems, up from 56%.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════ FEATURE COMPARISON ═══════════ -->
+  <section>
+    <div class="compare-section">
+      <p class="section-label">Feature Comparison</p>
+
+      <div class="compare-header">
+        <div class="col-head feature">Capability</div>
+        <div class="col-head v1">Claude 1.0</div>
+        <div class="col-head v2">Claude 2.0</div>
+      </div>
+
+      <!-- Rows -->
+      <div class="compare-row">
+        <div class="cell feature-cell"><span class="icon">📄</span>Context Window</div>
+        <div class="cell v1-cell"><span class="badge baseline">9,000 tokens</span><br/><br/>Suitable for focused Q&amp;A, short documents, and standard chat sessions.</div>
+        <div class="cell v2-cell"><span class="badge improved">↑ 100,000 tokens</span><br/><br/>Full novels, entire codebases, or lengthy legal contracts — all in a single prompt.</div>
+      </div>
+
+      <div class="compare-row">
+        <div class="cell feature-cell"><span class="icon">🧠</span>Reasoning &amp; Analysis</div>
+        <div class="cell v1-cell"><span class="badge baseline">Foundational</span><br/><br/>Solid multi-step reasoning for everyday tasks with occasional logical gaps on complex problems.</div>
+        <div class="cell v2-cell"><span class="badge improved">↑ Significantly Enhanced</span><br/><br/>Stronger causal inference, fewer logical jumps, and markedly better performance on standardized tests like GRE and BAR.</div>
+      </div>
+
+      <div class="compare-row">
+        <div class="cell feature-cell"><span class="icon">💻</span>Code Generation</div>
+        <div class="cell v1-cell"><span class="badge baseline">56% HumanEval</span><br/><br/>Competent coding assistance across common languages; struggles with complex algorithm design.</div>
+        <div class="cell v2-cell"><span class="badge improved">↑ 71% HumanEval</span><br/><br/>Substantially better at debugging, algorithm design, and generating idiomatic code across more languages.</div>
+      </div>
+
+      <div class="compare-row">
+        <div class="cell feature-cell"><span class="icon">🛡️</span>Safety &amp; Harmlessness</div>
+        <div class="cell v1-cell"><span class="badge baseline">Constitutional AI v1</span><br/><br/>Good at refusing clearly harmful requests; occasional inconsistency under adversarial prompting.</div>
+        <div class="cell v2-cell"><span class="badge improved">↑ Refined RLHF</span><br/><br/>Significantly fewer harmful outputs, more robust against jailbreaks, and better at nuanced harm avoidance.</div>
+      </div>
+
+      <div class="compare-row">
+        <div class="cell feature-cell"><span class="icon">📐</span>Mathematics</div>
+        <div class="cell v1-cell"><span class="badge baseline">Undergraduate Level</span><br/><br/>Handles arithmetic, algebra, and basic calculus with reasonable accuracy.</div>
+        <div class="cell v2-cell"><span class="badge improved">↑ Graduate Level</span><br/><br/>Improved performance on GSM8K and MATH benchmarks; handles multi-step proofs and graduate-level problems.</div>
+      </div>
+
+      <div class="compare-row">
+        <div class="cell feature-cell"><span class="icon">🌐</span>Multilingual Support</div>
+        <div class="cell v1-cell"><span class="badge baseline">English-Primary</span><br/><br/>Functional in major languages but with noticeably degraded quality outside English.</div>
+        <div class="cell v2-cell"><span class="badge improved">↑ Improved Parity</span><br/><br/>Better multilingual consistency across European and Asian languages, closer to English-level quality.</div>
+      </div>
+
+      <div class="compare-row">
+        <div class="cell feature-cell"><span class="icon">✍️</span>Creative Writing</div>
+        <div class="cell v1-cell"><span class="badge baseline">Capable</span><br/><br/>Good narrative structure, occasionally formulaic in longer pieces.</div>
+        <div class="cell v2-cell"><span class="badge improved">↑ More Nuanced</span><br/><br/>Better stylistic range, stronger voice consistency, and improved handling of subtle character dynamics.</div>
+      </div>
+
+      <div class="compare-row">
+        <div class="cell feature-cell"><span class="icon">📅</span>Release</div>
+        <div class="cell v1-cell"><span class="badge baseline">March 2023</span><br/><br/>First public release — established Anthropic as a leading AI safety research lab with a production model.</div>
+        <div class="cell v2-cell"><span class="badge improved">July 2023</span><br/><br/>Major update released just four months later — a rapid pace that signalled Anthropic's ambitious roadmap.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════ TIMELINE ═══════════ -->
+  <section style="background: var(--surface); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border);">
+    <div class="timeline-section">
+      <p class="section-label">Release Timeline</p>
+      <div class="timeline">
+
+        <div class="tl-item v1-item">
+          <div class="tl-dot v1"></div>
+          <p class="tl-date">March 2023</p>
+          <h3 class="tl-title">Claude 1.0 — The Beginning</h3>
+          <p class="tl-body">
+            Anthropic launches its first publicly accessible model, built on Constitutional AI principles.
+            Claude 1.0 demonstrates a clear commitment to helpfulness and safety, offering a 9K-token context
+            window, fluent conversation, and initial coding capabilities. It quickly establishes itself as a
+            thoughtful, safety-conscious alternative to existing large language models.
+          </p>
+        </div>
+
+        <div class="tl-item v1-item">
+          <div class="tl-dot v1"></div>
+          <p class="tl-date">May 2023</p>
+          <h3 class="tl-title">Claude 1.3 — Refinements</h3>
+          <p class="tl-body">
+            A series of incremental improvements to Claude 1, focusing on instruction-following,
+            reduced hallucination rates, and better performance on longer generation tasks. Sets the
+            stage for the more dramatic leap to come.
+          </p>
+        </div>
+
+        <div class="tl-item v2-item">
+          <div class="tl-dot v2"></div>
+          <p class="tl-date">July 2023</p>
+          <h3 class="tl-title">Claude 2.0 — The Leap</h3>
+          <p class="tl-body">
+            A landmark release: context window expands 11× to 100,000 tokens. Coding ability jumps
+            to 71% on HumanEval. Reasoning, mathematics, and multilingual capabilities all receive
+            substantial upgrades. Safety and harm-avoidance mechanisms are significantly strengthened.
+            Claude 2 is made available directly to users via claude.ai and to developers via API,
+            marking Anthropic's most ambitious release to date.
+          </p>
+        </div>
+
+        <div class="tl-item v2-item">
+          <div class="tl-dot v2"></div>
+          <p class="tl-date">November 2023</p>
+          <h3 class="tl-title">Claude 2.1 — Fine-Tuned Excellence</h3>
+          <p class="tl-body">
+            Context further extended to 200K tokens. Reduced hallucination rates, improved
+            tool use, and system prompt support — Claude 2.1 cements Claude 2 as the most
+            capable version of the series before the Claude 3 family launches.
+          </p>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════ VERDICT ═══════════ -->
+  <section>
+    <div class="verdict">
+      <p class="section-label" style="justify-content: center;">The Verdict</p>
+      <h2 class="verdict-title">Evolution<br/>Defined</h2>
+      <p class="verdict-body">
+        Claude 2 is not a modest iteration — it is a fundamental reimagining of what a conversational AI
+        can achieve. From an 11× context expansion to sweeping benchmark improvements, the leap from
+        Claude 1.0 to 2.0 represents one of the most rapid capability progressions in the history of
+        large language models.
+      </p>
+
+      <div class="verdict-bar">
+        <div class="bar-v1"></div>
+        <div class="bar-v2"></div>
+      </div>
+      <div class="verdict-legend">
+        <span><span class="legend-dot" style="background:var(--amber)"></span>Claude 1.0</span>
+        <span><span class="legend-dot" style="background:var(--cyan)"></span>Claude 2.0</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════ FOOTER ═══════════ -->
+  <footer>
+    <p>Built with care &nbsp;·&nbsp; Data sourced from <a href="https://www.anthropic.com" target="_blank">Anthropic</a> &nbsp;·&nbsp; 2023–2026</p>
+  </footer>
+
+  <!-- ═══════════ JS ═══════════ -->
+  <script>
+    /* ── Cursor ── */
+    const cursor = document.getElementById('cursor');
+    const ring   = document.getElementById('cursorRing');
+    let mx = 0, my = 0, rx = 0, ry = 0;
+
+    document.addEventListener('mousemove', e => { mx = e.clientX; my = e.clientY; });
+
+    function animateCursor() {
+      cursor.style.left = mx + 'px';
+      cursor.style.top  = my + 'px';
+      rx += (mx - rx) * 0.14;
+      ry += (my - ry) * 0.14;
+      ring.style.left = rx + 'px';
+      ring.style.top  = ry + 'px';
+      requestAnimationFrame(animateCursor);
+    }
+    animateCursor();
+
+    /* ── Intersection observer for reveal animations ── */
+    const obs = new IntersectionObserver((entries) => {
+      entries.forEach((entry, i) => {
+        if (entry.isIntersecting) {
+          const el = entry.target;
+          const delay = el.dataset.delay || 0;
+          setTimeout(() => el.classList.add('visible'), delay * 120);
+          obs.unobserve(el);
+        }
+      });
+    }, { threshold: 0.12 });
+
+    document.querySelectorAll('.stat-card, .compare-row, .tl-item').forEach((el, i) => {
+      el.dataset.delay = i;
+      obs.observe(el);
+    });
+
+    /* ── Animated counters ── */
+    const counterObs = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          const el = entry.target;
+          const target = parseInt(el.dataset.count);
+          const suffix = el.dataset.suffix;
+          const duration = 1600;
+          const step = 16;
+          const increment = target / (duration / step);
+          let current = 0;
+          const timer = setInterval(() => {
+            current = Math.min(current + increment, target);
+            el.textContent = Math.round(current) + suffix;
+            if (current >= target) clearInterval(timer);
+          }, step);
+          counterObs.unobserve(el);
+        }
+      });
+    }, { threshold: 0.5 });
+
+    document.querySelectorAll('[data-count]').forEach(el => counterObs.observe(el));
+  </script>
+</body>
+</html>
