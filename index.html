@@ -4175,6 +4175,133 @@
 3997,25-03-2023,514,Electronics,Headphones,4,283.02,52.16,FALSE,UPI,In-store
 3998,25-03-2023,767,Fashion,Dress,5,42.49,12.39,FALSE,UPI,Online
 3999,25-03-2023,663,Home,Table Lamp,2,381.78,77.73,TRUE,UPI,Online`;
+
+  function parseCSV(raw) {
+  const lines = raw.trim().split('\n');
+  const headers = lines[0].split(',').map(h => h.trim());
+  return lines.slice(1).map(line => {
+    const vals = line.split(',').map(v => v.trim());
+    const obj = {};
+    headers.forEach((h, i) => obj[h] = vals[i] ?? '');
+    return obj;
+  });
+}
+
+function computeAggregates() {
+  const customers = parseCSV(RAW_CUSTOMERS);
+  const txns      = parseCSV(RAW_TRANSACTIONS);
+
+  // ── Revenue helper ──
+  function txnRevenue(t) {
+    return (parseFloat(t.Price) * parseInt(t.Units)) - parseFloat(t.Discounts);
+  }
+
+  // ── KPIs ──
+  const totalRevenue      = txns.reduce((s, t) => s + txnRevenue(t), 0);
+  const totalTransactions = txns.length;
+  const avgOrderValue     = totalRevenue / totalTransactions;
+  const returnCount       = txns.filter(t => t.Returned === 'TRUE').length;
+  const returnRate        = returnCount / totalTransactions;
+  const totalCustomers    = customers.length;
+
+  // ── Monthly revenue: group by YYYY-MM ──
+  const monthMap = {};
+  txns.forEach(t => {
+    const parts = t.Date_of_Purchase.split('-'); // DD-MM-YYYY
+    const ym = parts[2] + '-' + parts[1];        // YYYY-MM
+    monthMap[ym] = (monthMap[ym] || 0) + txnRevenue(t);
+  });
+  const sortedMonths = Object.keys(monthMap).sort();
+  const monthlyLabels  = sortedMonths.map(ym => {
+    const [y, m] = ym.split('-');
+    return new Date(y, m - 1).toLocaleString('en-IN', { month: 'short', year: '2-digit' });
+  });
+  const monthlyValues = sortedMonths.map(ym => monthMap[ym]);
+
+  // ── Top 5 products by revenue ──
+  const productMap = {};
+  const productCatMap = {};
+  txns.forEach(t => {
+    productMap[t.Product_Name]    = (productMap[t.Product_Name] || 0) + txnRevenue(t);
+    productCatMap[t.Product_Name] = t.Product_Category;
+  });
+  const topProducts = Object.entries(productMap)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 5)
+    .map(([name, rev]) => ({ name, rev, category: productCatMap[name] }));
+
+  // ── Category aggregates ──
+  const catRevMap = {}, catUnitsMap = {}, catDiscMap = {}, catRetMap = {}, catTotalMap = {};
+  txns.forEach(t => {
+    const c = t.Product_Category;
+    catRevMap[c]   = (catRevMap[c]   || 0) + txnRevenue(t);
+    catUnitsMap[c] = (catUnitsMap[c] || 0) + parseInt(t.Units);
+    catDiscMap[c]  = (catDiscMap[c]  || 0) + parseFloat(t.Discounts);
+    catTotalMap[c] = (catTotalMap[c] || 0) + 1;
+    if (t.Returned === 'TRUE') catRetMap[c] = (catRetMap[c] || 0) + 1;
+  });
+  const categories = Object.keys(catRevMap).sort((a, b) => catRevMap[b] - catRevMap[a]);
+  const returnsByCategory = categories.map(c => ({
+    name: c, rate: (catRetMap[c] || 0) / catTotalMap[c]
+  })).sort((a, b) => b.rate - a.rate);
+
+  // ── Customer demographics ──
+  const cityMap = {}, genderMap = {}, ageBuckets = {
+    '18–24': 0, '25–34': 0, '35–44': 0, '45–54': 0, '55–64': 0, '65+': 0
+  };
+  customers.forEach(c => {
+    const city = (c.Location || '').trim();
+    cityMap[city]   = (cityMap[city]   || 0) + 1;
+    genderMap[c.Gender] = (genderMap[c.Gender] || 0) + 1;
+    const age = parseInt(c.Age);
+    if      (age <= 24) ageBuckets['18–24']++;
+    else if (age <= 34) ageBuckets['25–34']++;
+    else if (age <= 44) ageBuckets['35–44']++;
+    else if (age <= 54) ageBuckets['45–54']++;
+    else if (age <= 64) ageBuckets['55–64']++;
+    else                ageBuckets['65+']++;
+  });
+  const sortedCities = Object.entries(cityMap).sort((a, b) => b[1] - a[1]);
+
+  // ── Payment methods ──
+  const payMap = {};
+  txns.forEach(t => { payMap[t.Mode_of_Payment] = (payMap[t.Mode_of_Payment] || 0) + 1; });
+
+  // ── Purchase channel (normalize key to handle case/whitespace variants) ──
+  const chanMap = {};
+  txns.forEach(t => {
+    const ch = (t.Purchase_Channel || '').trim();
+    chanMap[ch] = (chanMap[ch] || 0) + 1;
+  });
+
+  return {
+    totalRevenue, totalTransactions, avgOrderValue, returnRate, totalCustomers,
+    monthlyLabels, monthlyValues, topProducts,
+    categories, catRevMap, catUnitsMap, catDiscMap,
+    returnsByCategory, sortedCities, genderMap, ageBuckets, payMap, chanMap
+  };
+}
+
+function fmt(n) {
+  if (n >= 1_000_000) return '₹' + (n / 1_000_000).toFixed(1) + 'M';
+  if (n >= 1_000)     return '₹' + (n / 1_000).toFixed(1) + 'K';
+  return '₹' + n.toFixed(0);
+}
+
+function populateKPIs(d) {
+  document.getElementById('kpi-revenue').textContent    = fmt(d.totalRevenue);
+  document.getElementById('kpi-revenue-sub').textContent = `avg ${fmt(d.avgOrderValue)} / order`;
+  document.getElementById('kpi-txns').textContent       = d.totalTransactions.toLocaleString();
+  document.getElementById('kpi-aov').textContent        = fmt(d.avgOrderValue);
+  document.getElementById('kpi-returns').textContent    = (d.returnRate * 100).toFixed(1) + '%';
+  document.getElementById('kpi-returns-sub').textContent = `${Math.round(d.returnRate * d.totalTransactions)} returned`;
+  document.getElementById('kpi-customers').textContent  = d.totalCustomers.toLocaleString();
+}
+
+window.addEventListener('DOMContentLoaded', () => {
+  const d = computeAggregates();
+  populateKPIs(d);
+});
   </script>
 </body>
 </html>
