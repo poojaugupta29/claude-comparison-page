@@ -4261,7 +4261,7 @@ function computeAggregates() {
     else if (age <= 64) ageBuckets['55–64']++;
     else                ageBuckets['65+']++;
   });
-  const sortedCities = Object.entries(cityMap).sort((a, b) => b[1] - a[1]);
+  const sortedCities = Object.entries(cityMap).sort((a, b) => b[1] - a[1]).slice(0, 10);
 
   // ── Payment methods ──
   const payMap = {};
@@ -4473,11 +4473,11 @@ function initOperationsSection(d) {
     }
   });
 
-  const total = Object.values(d.chanMap).reduce((s, v) => s + v, 0);
   const online  = d.chanMap['Online']   || 0;
   const instore = d.chanMap['In-store'] || 0;
-  const onlinePct  = (online  / total * 100).toFixed(1);
-  const instorePct = (instore / total * 100).toFixed(1);
+  const channelTotal = online + instore;
+  const onlinePct  = channelTotal > 0 ? (online  / channelTotal * 100).toFixed(1) : '50.0';
+  const instorePct = channelTotal > 0 ? (instore / channelTotal * 100).toFixed(1) : '50.0';
   document.getElementById('channel-display').innerHTML = `
     <p style="font-size:11px;color:#64748b;margin-bottom:8px;">Online vs In-store split across all transactions</p>
     <div class="channel-bar">
