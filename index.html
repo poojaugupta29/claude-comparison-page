@@ -4298,9 +4298,214 @@ function populateKPIs(d) {
   document.getElementById('kpi-customers').textContent  = d.totalCustomers.toLocaleString();
 }
 
+// ─── TASK 7: Sales Trends ───────────────────────────────────────────────────
+function initSalesCharts(d) {
+  const CAT_COLORS = {
+    Electronics: '#8b5cf6', Fashion: '#06b6d4', Automotive: '#f59e0b',
+    Home: '#10b981', Toys: '#ef4444', Books: '#4f46e5'
+  };
+
+  new Chart(document.getElementById('chart-monthly'), {
+    type: 'bar',
+    data: {
+      labels: d.monthlyLabels,
+      datasets: [{
+        label: 'Revenue (₹)',
+        data: d.monthlyValues,
+        backgroundColor: d.monthlyValues.map((_, i) => {
+          const t = i / Math.max(d.monthlyValues.length - 1, 1);
+          return `rgb(${Math.round(199 - t*55)},${Math.round(91 - t*30)},${Math.round(246 - t*50)})`;
+        }),
+        borderRadius: 4,
+        borderSkipped: false,
+      }]
+    },
+    options: {
+      responsive: true,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { ticks: { maxRotation: 45, font: { size: 10 } }, grid: { display: false } },
+        y: { ticks: { callback: v => '₹' + (v/1000).toFixed(0) + 'K', font: { size: 10 } } }
+      }
+    }
+  });
+
+  const ul = document.getElementById('top-products');
+  d.topProducts.forEach((p, i) => {
+    const li = document.createElement('li');
+    li.innerHTML = `<span><span class="rank-badge" style="background:${CAT_COLORS[p.category] || '#94a3b8'}"></span>${i + 1}. ${p.name}</span><strong style="color:#334155">${fmt(p.rev)}</strong>`;
+    ul.appendChild(li);
+  });
+}
+
+// ─── TASK 8: Customer Insights ──────────────────────────────────────────────
+function initCustomerCharts(d) {
+  const PALETTE = ['#8b5cf6','#06b6d4','#f59e0b','#10b981','#ef4444',
+                   '#4f46e5','#ec4899','#14b8a6','#f97316','#6366f1'];
+
+  new Chart(document.getElementById('chart-city'), {
+    type: 'bar',
+    data: {
+      labels: d.sortedCities.map(([city]) => city),
+      datasets: [{
+        label: 'Customers',
+        data: d.sortedCities.map(([, count]) => count),
+        backgroundColor: PALETTE,
+        borderRadius: 4,
+      }]
+    },
+    options: {
+      indexAxis: 'y',
+      responsive: true,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { ticks: { font: { size: 10 } } },
+        y: { ticks: { font: { size: 10 } } }
+      }
+    }
+  });
+
+  new Chart(document.getElementById('chart-gender'), {
+    type: 'doughnut',
+    data: {
+      labels: Object.keys(d.genderMap),
+      datasets: [{
+        data: Object.values(d.genderMap),
+        backgroundColor: ['#8b5cf6', '#06b6d4', '#10b981'],
+        borderWidth: 2, borderColor: '#fff'
+      }]
+    },
+    options: {
+      responsive: true,
+      plugins: { legend: { position: 'bottom', labels: { font: { size: 11 } } } }
+    }
+  });
+
+  new Chart(document.getElementById('chart-age'), {
+    type: 'bar',
+    data: {
+      labels: Object.keys(d.ageBuckets),
+      datasets: [{
+        label: 'Customers',
+        data: Object.values(d.ageBuckets),
+        backgroundColor: ['#bfdbfe','#93c5fd','#60a5fa','#3b82f6','#2563eb','#1d4ed8'],
+        borderRadius: 4,
+      }]
+    },
+    options: {
+      responsive: true,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { ticks: { font: { size: 10 } }, grid: { display: false } },
+        y: { ticks: { font: { size: 10 } } }
+      }
+    }
+  });
+}
+
+// ─── TASK 9: Product Categories ─────────────────────────────────────────────
+function initProductCharts(d) {
+  const CAT_COLORS = {
+    Electronics: '#8b5cf6', Fashion: '#06b6d4', Automotive: '#f59e0b',
+    Home: '#10b981', Toys: '#ef4444', Books: '#4f46e5'
+  };
+  const CAT_LIGHT = {
+    Electronics: '#c4b5fd', Fashion: '#a5f3fc', Automotive: '#fde68a',
+    Home: '#a7f3d0', Toys: '#fca5a5', Books: '#c7d2fe'
+  };
+
+  const maxRev = Math.max(...d.categories.map(c => d.catRevMap[c]));
+  const container = document.getElementById('cat-bars');
+  d.categories.forEach(cat => {
+    const pct = (d.catRevMap[cat] / maxRev * 100).toFixed(1);
+    const div = document.createElement('div');
+    div.className = 'prog-row';
+    div.innerHTML = `<div class="prog-label"><span>${cat}</span><span style="color:${CAT_COLORS[cat] || '#94a3b8'};font-weight:600">${fmt(d.catRevMap[cat])}</span></div><div class="prog-track"><div class="prog-fill" style="width:${pct}%;background:${CAT_COLORS[cat] || '#94a3b8'}"></div></div>`;
+    container.appendChild(div);
+  });
+
+  new Chart(document.getElementById('chart-units-discounts'), {
+    type: 'bar',
+    data: {
+      labels: d.categories,
+      datasets: [
+        {
+          label: 'Units Sold',
+          data: d.categories.map(c => d.catUnitsMap[c]),
+          backgroundColor: d.categories.map(c => CAT_COLORS[c] || '#94a3b8'),
+          borderRadius: 3,
+        },
+        {
+          label: 'Total Discounts (₹)',
+          data: d.categories.map(c => d.catDiscMap[c]),
+          backgroundColor: d.categories.map(c => CAT_LIGHT[c] || '#e2e8f0'),
+          borderRadius: 3,
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      plugins: { legend: { position: 'bottom', labels: { font: { size: 10 } } } },
+      scales: {
+        x: { ticks: { font: { size: 9 } }, grid: { display: false } },
+        y: { ticks: { font: { size: 10 } } }
+      }
+    }
+  });
+}
+
+// ─── TASK 10: Operations & Payments ─────────────────────────────────────────
+function initOperationsSection(d) {
+  const PAY_COLORS = ['#8b5cf6','#06b6d4','#f59e0b','#10b981','#ef4444'];
+  new Chart(document.getElementById('chart-payments'), {
+    type: 'doughnut',
+    data: {
+      labels: Object.keys(d.payMap),
+      datasets: [{
+        data: Object.values(d.payMap),
+        backgroundColor: PAY_COLORS,
+        borderWidth: 2, borderColor: '#fff'
+      }]
+    },
+    options: {
+      responsive: true,
+      plugins: { legend: { position: 'bottom', labels: { font: { size: 10 } } } }
+    }
+  });
+
+  const total = Object.values(d.chanMap).reduce((s, v) => s + v, 0);
+  const online  = d.chanMap['Online']   || 0;
+  const instore = d.chanMap['In-store'] || 0;
+  const onlinePct  = (online  / total * 100).toFixed(1);
+  const instorePct = (instore / total * 100).toFixed(1);
+  document.getElementById('channel-display').innerHTML = `
+    <p style="font-size:11px;color:#64748b;margin-bottom:8px;">Online vs In-store split across all transactions</p>
+    <div class="channel-bar">
+      <div class="channel-seg" style="width:${onlinePct}%;background:linear-gradient(90deg,#06b6d4,#8b5cf6)">🌐 ${onlinePct}%</div>
+      <div class="channel-seg" style="width:${instorePct}%;background:linear-gradient(90deg,#10b981,#06b6d4)">🏪 ${instorePct}%</div>
+    </div>
+    <div style="display:flex;gap:16px;margin-top:8px;font-size:11px;color:#64748b;">
+      <span>Online: ${online.toLocaleString()} orders</span>
+      <span>In-store: ${instore.toLocaleString()} orders</span>
+    </div>`;
+
+  const ul = document.getElementById('returns-list');
+  d.returnsByCategory.forEach(({ name, rate }) => {
+    const pct = (rate * 100).toFixed(1);
+    const color = rate < 0.20 ? '#10b981' : rate <= 0.35 ? '#f59e0b' : '#ef4444';
+    const li = document.createElement('li');
+    li.innerHTML = `<span>${name}</span><strong style="color:${color}">${pct}%</strong>`;
+    ul.appendChild(li);
+  });
+}
+
 window.addEventListener('DOMContentLoaded', () => {
   const d = computeAggregates();
   populateKPIs(d);
+  initSalesCharts(d);
+  initCustomerCharts(d);
+  initProductCharts(d);
+  initOperationsSection(d);
 });
   </script>
 </body>
