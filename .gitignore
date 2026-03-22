@@ -1,2 +1,5 @@
 .vercel
 .superpowers/
+.claude/
+customers.csv
+transactions.csv
